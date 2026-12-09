@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1A050D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>HANEEN — A Little World Made Just For You</title>
+
+  <!-- Google Fonts: Luxury Serif & Crisp Modern Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       CSS VARIABLES & THEME TOKENS
+       ========================================================================== */
+    :root {
+      --bg-outer: #0d0206;
+      --wine-deep: #1A050D;
+      --burgundy-dark: #2D0816;
+      --crimson-velvet: #59112B;
+      --rose-glow: #FF6B9D;
+      --blush-soft: #FFB6C1;
+      --rose-gold: #E8B4A8;
+      --rose-gold-light: #F7D6CE;
+      --champagne-white: #FFF5F7;
+      --glass-bg: rgba(45, 8, 22, 0.72);
+      --glass-border: rgba(247, 214, 206, 0.28);
+      --font-serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+      --font-editorial: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* ==========================================================================
+       RESET & MOBILE-FIRST 9:16 FRAME ARCHITECTURE
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-outer);
+      font-family: var(--font-sans);
+      color: var(--champagne-white);
+      touch-action: none;
+    }
+
+    /* Outer desktop wrapper centers the 9:16 experience cleanly */
+    .viewport-wrapper {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #220611 0%, #090104 100%);
+    }
+
+    /* Main Mobile Stage: Full bleed on smartphones, sleek 9:16 frame on desktop */
+    .mobile-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-width: 460px;
+      background: radial-gradient(ellipse at 50% 25%, #3B0B1E 0%, #1E050F 55%, #120308 100%);
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 1px 1px rgba(247, 214, 206, 0.15);
+    }
+
+    @media (min-width: 520px) {
+      .mobile-stage {
+        height: min(94dvh, 860px);
+        border-radius: 36px;
+        border: 1px solid rgba(247, 214, 206, 0.22);
+      }
+    }
+
+    /* Ambient Background Particle Canvas (Behind UI across screens) */
+    #ambientCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ==========================================================================
+       PERSISTENT TOP HUD (Music Toggle & Heart Counter)
+       ========================================================================== */
+    .top-hud {
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top, 16px));
+      left: 16px;
+      right: 16px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(34, 6, 17, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      color: var(--rose-gold-light);
+      font-size: 0.875rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, border-color 0.3s ease;
+    }
+
+    .hud-pill.hidden-pill {
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+    }
+
+    .music-btn {
+      margin-left: auto;
+      min-width: 46px;
+      min-height: 46px;
+      padding: 10px 15px;
+      cursor: pointer;
+    }
+
+    .music-btn:active {
+      transform: scale(0.94);
+    }
+
+    .equalizer {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 14px;
+      width: 14px;
+    }
+
+    .eq-bar {
+      width: 2.5px;
+      height: 4px;
+      background: var(--blush-soft);
+      border-radius: 2px;
+      transition: height 0.2s ease;
+    }
+
+    .music-btn.playing .eq-bar:nth-child(1) { animation: eqBounce 0.85s ease-in-out infinite; }
+    .music-btn.playing .eq-bar:nth-child(2) { animation: eqBounce 0.65s ease-in-out infinite 0.15s; }
+    .music-btn.playing .eq-bar:nth-child(3) { animation: eqBounce 0.95s ease-in-out infinite 0.3s; }
+    .music-btn.playing .eq-bar:nth-child(4) { animation: eqBounce 0.75s ease-in-out infinite 0.1s; }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+
+    /* ==========================================================================
+       SCREEN MANAGEMENT & CINEMATIC TRANSITIONS
+       ========================================================================== */
+    .screen {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.03);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.75s;
+    }
+
+    .screen.active {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+    }
+
+    /* ==========================================================================
+       TYPOGRAPHY & GLOW EFFECTS
+       ========================================================================== */
+    .haneen-hero-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(3.1rem, 13vw, 4.4rem);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #FFFFFF 0%, #FFE2E8 38%, #E8B4A8 72%, #FFB6C1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(255, 130, 171, 0.55)) drop-shadow(0 4px 28px rgba(232, 180, 168, 0.35));
+      animation: titleGlowPulse 4s ease-in-out infinite;
+    }
+
+    @keyframes titleGlowPulse {
+      0%, 100% {
+        filter: drop-shadow(0 0 16px rgba(255, 130, 171, 0.5)) drop-shadow(0 4px 24px rgba(232, 180, 168, 0.3));
+      }
+      50% {
+        filter: drop-shadow(0 0 28px rgba(255, 160, 192, 0.85)) drop-shadow(0 4px 36px rgba(247, 214, 206, 0.55));
+      }
+    }
+
+    .subtitle-romantic {
+      font-family: var(--font-editorial);
+      font-style: italic;
+      font-size: clamp(1.2rem, 5vw, 1.45rem);
+      color: var(--rose-gold-light);
+      text-align: center;
+      letter-spacing: 0.03em;
+      margin-top: 12px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ==========================================================================
+       PREMIUM GLOWING BUTTONS
+       ========================================================================== */
+    .btn-romantic {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 56px;
+      padding: 16px 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 232, 0.55);
+      background: linear-gradient(135deg, #8E1B43 0%, #B82958 50%, #7A1437 100%);
+      color: #FFF7F9;
+      font-family: var(--font-sans);
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(184, 41, 88, 0.55),
+                  0 0 22px rgba(255, 182, 193, 0.3),
+                  inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+      overflow: hidden;
+    }
+
+    .btn-romantic::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 40%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      transform: rotate(25deg);
+      animation: btnShimmer 4.5s infinite;
+    }
+
+    @keyframes btnShimmer {
+      0%, 65% { left: -60%; }
+      100% { left: 140%; }
+    }
+
+    .btn-romantic:active {
+      transform: scale(0.95);
+    }
+
+    /* ==========================================================================
+       SCREEN 1: WELCOME SCREEN
+       ========================================================================== */
+    .welcome-aura {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      z-index: 5;
+    }
+
+    .radial-halo {
+      position: absolute;
+      width: 290px;
+      height: 290px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(219, 68, 118, 0.28) 0%, rgba(232, 180, 168, 0.08) 48%, transparent 72%);
+      pointer-events: none;
+      animation: haloBreath 5s ease-in-out infinite;
+    }
+
+    @keyframes haloBreath {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    .welcome-eyebrow {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.28em;
+      color: var(--rose-gold);
+      margin-bottom: 14px;
+      opacity: 0;
+      animation: fadeUpIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+    }
+
+    .welcome-title-wrap {
+      position: relative;
+      opacity: 0;
+      animation: fadeUpIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+    }
+
+    .welcome-subtitle-wrap {
+      opacity: 0;
+      animation: fadeUpIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+    }
+
+    .welcome-cta-wrap {
+      margin-top: 44px;
+      opacity: 0;
+      animation: fadeUpIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.9s forwards;
+    }
+
+    /* Floating mini hearts orbiting HANEEN on Screen 1 */
+    .orbit-heart {
+      position: absolute;
+      color: var(--blush-soft);
+      pointer-events: none;
+      filter: drop-shadow(0 0 8px rgba(255, 130, 171, 0.7));
+      animation: floatHeartGentle var(--dur, 4s) ease-in-out infinite var(--delay, 0s);
+    }
+
+    @keyframes floatHeartGentle {
+      0%, 100% { transform: translateY(0px) scale(1) rotate(var(--rot, 0deg)); opacity: 0.55; }
+      50% { transform: translateY(-14px) scale(1.15) rotate(calc(var(--rot, 0deg) + 8deg)); opacity: 1; }
+    }
+
+    @keyframes fadeUpIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       SCREEN 2: INTERACTIVE ROMANTIC EXPLORATION GAME
+       ========================================================================== */
+    #gameScreen {
+      padding: 0;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      cursor: pointer;
+    }
+
+    .game-hint-banner {
+      position: absolute;
+      bottom: max(26px, env(safe-area-inset-bottom, 26px));
+      left: 20px;
+      right: 20px;
+      z-index: 15;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .game-hint-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(26, 5, 13, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(247, 214, 206, 0.25);
+      color: var(--rose-gold-light);
+      font-size: 0.85rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Heart Discovery Modal Overlay */
+    .message-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(14, 2, 7, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .message-modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .message-card {
+      width: 100%;
+      max-width: 360px;
+      padding: 32px 26px;
+      border-radius: 28px;
+      background: linear-gradient(160deg, rgba(64, 13, 33, 0.92) 0%, rgba(28, 6, 15, 0.95) 100%);
+      border: 1px solid rgba(255, 198, 211, 0.38);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75),
+                  0 0 35px rgba(255, 107, 157, 0.25),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      text-align: center;
+      transform: translateY(24px) scale(0.94);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .message-modal-backdrop.open .message-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .card-heart-badge {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 107, 157, 0.32) 0%, rgba(142, 27, 67, 0.2) 100%);
+      border: 1px solid rgba(255, 182, 193, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 22px rgba(255, 107, 157, 0.4);
+      animation: gentleBeat 2.2s ease-in-out infinite;
+    }
+
+    .card-step-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: var(--rose-gold);
+      margin-bottom: 12px;
+    }
+
+    .card-quote-text {
+      font-family: var(--font-editorial);
+      font-size: 1.55rem;
+      line-height: 1.42;
+      font-weight: 600;
+      color: #FFF6F8;
+      margin-bottom: 26px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ==========================================================================
+       SCREEN 3: SPECIAL ROMANTIC SURPRISE (HEART OPENING + LOVE LETTER)
+       ========================================================================== */
+    #surpriseScreen {
+      justify-content: flex-start;
+      padding-top: max(74px, calc(env(safe-area-inset-top, 16px) + 56px));
+      padding-bottom: max(24px, env(safe-area-inset-bottom, 24px));
+      overflow-y: auto;
+    }
+
+    .surprise-header {
+      text-align: center;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .surprise-haneen {
+      font-size: clamp(2.4rem, 10.5vw, 3.3rem);
+      letter-spacing: 0.16em;
+    }
+
+    /* Animated Heart Seal that opens into the Letter */
+    .heart-envelope-stage {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .opening-heart-seal {
+      position: relative;
+      width: 130px;
+      height: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+    }
+
+    .opening-heart-seal.opened {
+      transform: scale(1.65);
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .seal-ring {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      border: 1px dashed rgba(247, 214, 206, 0.45);
+      animation: spinSlow 14s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .letter-card-reveal {
+      width: 100%;
+      background: linear-gradient(165deg, rgba(58, 12, 30, 0.88) 0%, rgba(26, 5, 13, 0.94) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(247, 214, 206, 0.36);
+      border-radius: 26px;
+      padding: 24px 22px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.7),
+                  0 0 30px rgba(255, 107, 157, 0.2),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      opacity: 0;
+      transform: scale(0.86) translateY(20px);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.15s,
+                  transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+      pointer-events: none;
+    }
+
+    .letter-card-reveal.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    .letter-body {
+      font-family: var(--font-editorial);
+      font-size: clamp(1.08rem, 4.3vw, 1.22rem);
+      line-height: 1.56;
+      color: #FFF4F7;
+      text-align: left;
+    }
+
+    .letter-body p {
+      margin-bottom: 10px;
+    }
+
+    .letter-body p:last-child {
+      margin-bottom: 0;
+      font-weight: 600;
+      color: var(--blush-soft);
+    }
+
+    .letter-greeting {
+      font-family: var(--font-serif);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--rose-gold-light);
+      margin-bottom: 12px !important;
+    }
+
+    .letter-footer-action {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       SCREEN 4: FINAL SCREEN (GIANT BEATING HEART + HANEEN + ROSE PETALS)
+       ========================================================================== */
+    .final-heart-container {
+      position: relative;
+      width: 270px;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      animation: grandHeartBeat 2.4s ease-in-out infinite;
+    }
+
+    @keyframes grandHeartBeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.07); }
+      28% { transform: scale(1.01); }
+      42% { transform: scale(1.09); }
+      70% { transform: scale(1); }
+    }
+
+    @keyframes gentleBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    .giant-heart-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 28px rgba(255, 77, 136, 0.7))
+              drop-shadow(0 12px 35px rgba(142, 27, 67, 0.85));
+    }
+
+    .inside-heart-name {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-serif);
+      font-weight: 800;
+      font-size: 1.85rem;
+      letter-spacing: 0.14em;
+      color: #FFFFFF;
+      text-shadow: 0 2px 14px rgba(90, 8, 36, 0.9), 0 0 20px rgba(255, 255, 255, 0.75);
+      pointer-events: none;
+    }
+
+    .final-dedication-text {
+      font-family: var(--font-editorial);
+      font-size: clamp(1.35rem, 5.5vw, 1.65rem);
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: center;
+      color: #FFF5F7;
+      max-width: 330px;
+      margin: 8px auto 32px;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+    }
+
+    .btn-secondary-glass {
+      min-height: 52px;
+      padding: 14px 32px;
+      border-radius: 999px;
+      background: rgba(58, 12, 30, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(247, 214, 206, 0.42);
+      color: var(--rose-gold-light);
+      font-family: var(--font-sans);
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, background 0.25s ease;
+    }
+
+    .btn-secondary-glass:active {
+      transform: scale(0.95);
+      background: rgba(89, 17, 43, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-wrapper">
+    <main class="mobile-stage" id="appStage">
+      <!-- Ambient Particles, Floating Hearts & Rose Petals Canvas -->
+      <canvas id="ambientCanvas"></canvas>
+
+      <!-- Persistent Glassmorphic HUD -->
+      <header class="top-hud">
+        <div class="hud-pill hidden-pill" id="progressPill" aria-live="polite">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#FF6B9D" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <span id="progressText">0/5 Hearts Collected</span>
+        </div>
+
+        <button type="button" class="hud-pill music-btn" id="musicToggleBtn" aria-label="Toggle romantic background music">
+          <span class="equalizer" aria-hidden="true">
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+          </span>
+          <span id="musicBtnLabel">Music Off</span>
+        </button>
+      </header>
+
+      <!-- ====================================================================
+           SCREEN 1: MAIN WELCOME SCREEN
+           ==================================================================== -->
+      <section class="screen active" id="welcomeScreen" aria-label="Welcome Screen">
+        <div class="welcome-aura">
+          <div class="radial-halo"></div>
+
+          <!-- Delicate floating hearts gently orbiting her name -->
+          <span class="orbit-heart" style="top: -36px; left: 14%; --dur: 4.2s; --delay: 0s; --rot: -12deg; font-size: 16px;">♥</span>
+          <span class="orbit-heart" style="top: -22px; right: 16%; --dur: 3.8s; --delay: 0.7s; --rot: 14deg; font-size: 13px;">♥</span>
+          <span class="orbit-heart" style="bottom: 84px; left: 10%; --dur: 4.6s; --delay: 1.1s; --rot: -8deg; font-size: 14px;">♥</span>
+          <span class="orbit-heart" style="bottom: 92px; right: 12%; --dur: 4.0s; --delay: 0.4s; --rot: 10deg; font-size: 18px;">♥</span>
+
+          <p class="welcome-eyebrow">Dedicated To</p>
+          <div class="welcome-title-wrap">
+            <h1 class="haneen-hero-title">HANEEN</h1>
+          </div>
+          <div class="welcome-subtitle-wrap">
+            <p class="subtitle-romantic">A Little World Made Just For You</p>
+          </div>
+          <div class="welcome-cta-wrap">
+            <button type="button" class="btn-romantic" id="startBtn">
+              <span>Let's Begin ❤️</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SCREEN 2: INTERACTIVE ROMANTIC EXPLORATION GAME
+           ==================================================================== -->
+      <section class="screen" id="gameScreen" aria-label="Interactive Romantic Exploration Game">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="game-hint-banner" id="gameHintBanner">
+          <div class="game-hint-pill">
+            <span>✨ Drag your light orb or tap glowing hearts</span>
+          </div>
+        </div>
+
+        <!-- Romantic Message Modal when a Heart is Collected -->
+        <div class="message-modal-backdrop" id="messageModal" role="dialog" aria-modal="true" aria-labelledby="modalQuoteText">
+          <div class="message-card">
+            <div class="card-heart-badge">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="#FF85AE">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </div>
+            <p class="card-step-label" id="modalStepLabel">Heart 1 of 5</p>
+            <p class="card-quote-text" id="modalQuoteText">Haneen, you make my days brighter.</p>
+            <button type="button" class="btn-romantic" id="continueExploreBtn" style="width: 100%;">
+              <span id="continueExploreLabel">Continue Exploring ✨</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SCREEN 3: SPECIAL ROMANTIC SURPRISE
+           ==================================================================== -->
+      <section class="screen" id="surpriseScreen" aria-label="Special Romantic Surprise">
+        <div class="surprise-header">
+          <h2 class="haneen-hero-title surprise-haneen">HANEEN</h2>
+        </div>
+
+        <div class="heart-envelope-stage">
+          <!-- Animated Heart Seal that opens -->
+          <div class="opening-heart-seal" id="openingHeartSeal" role="button" tabindex="0" aria-label="Opening heart surprise">
+            <div class="seal-ring"></div>
+            <svg width="96" height="96" viewBox="0 0 24 24" style="filter: drop-shadow(0 0 22px rgba(255, 107, 157, 0.85));">
+              <defs>
+                <linearGradient id="sealHeartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFB6C1" />
+                  <stop offset="50%" stop-color="#E63973" />
+                  <stop offset="100%" stop-color="#8E1B43" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#sealHeartGrad)" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </div>
+
+          <!-- Personal Love Letter Card -->
+          <article class="letter-card-reveal" id="letterCardReveal">
+            <div class="letter-body">
+              <p class="letter-greeting">Dear Haneen ❤️</p>
+              <p>I just want to say THANK YOU.</p>
+              <p>Thank you for making me happy.</p>
+              <p>Thank you for every smile you bring to my face.</p>
+              <p>Thank you for making ordinary moments feel special.</p>
+              <p>You may not realize how much happiness you bring into my life, but I hope you always know that your presence means so much to me.</p>
+              <p>I'm truly grateful for you, Haneen.</p>
+            </div>
+            <div class="letter-footer-action">
+              <button type="button" class="btn-romantic" id="toFinalScreenBtn" style="width: 100%;">
+                <span>Continue ❤️</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SCREEN 4: FINAL SCREEN
+           ==================================================================== -->
+      <section class="screen" id="finalScreen" aria-label="Final Dedication Screen">
+        <div class="final-heart-container">
+          <svg class="giant-heart-svg" viewBox="0 0 200 185" aria-hidden="true">
+            <defs>
+              <radialGradient id="giantHeartGrad" cx="38%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#FF9EBB" />
+                <stop offset="35%" stop-color="#E83874" />
+                <stop offset="78%" stop-color="#9E1946" />
+                <stop offset="100%" stop-color="#590B26" />
+              </radialGradient>
+              <linearGradient id="rimHighlight" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFF0F4" stop-opacity="0.9" />
+                <stop offset="50%" stop-color="#E8B4A8" stop-opacity="0.4" />
+                <stop offset="100%" stop-color="#FFB6C1" stop-opacity="0.85" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="url(#giantHeartGrad)"
+              stroke="url(#rimHighlight)"
+              stroke-width="3"
+              d="M100 172 C100 172 14 116 14 58 C14 28 38 10 64 10 C82 10 95 20 100 32 C105 20 118 10 136 10 C162 10 186 28 186 58 C186 116 100 172 100 172 Z"
+            />
+          </svg>
+          <span class="inside-heart-name">HANEEN</span>
+        </div>
+
+        <p class="final-dedication-text">You are one of my favorite reasons to smile. ❤️</p>
+
+        <button type="button" class="btn-secondary-glass" id="playAgainBtn">
+          Play Again
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * HANEEN — ROMANTIC INTERACTIVE MOBILE EXPERIENCE
+     * Self-contained Audio Synthesizer, Particle System & Touch Exploration Engine
+     * ============================================================================
+     */
+    (function () {
+      'use strict';
+
+      /* --------------------------------------------------------------------------
+         1. ROMANTIC MESSAGES & GAME CONFIGURATION
+         -------------------------------------------------------------------------- */
+      const ROMANTIC_MESSAGES = [
+        "Haneen, you make my days brighter.",
+        "Thank you for every smile.",
+        "You make me happy in ways you don't even realize.",
+        "Your presence makes everything more beautiful.",
+        "I'm so lucky to have someone like you."
+      ];
+
+      const AppState = {
+        currentScreen: 'welcome',
+        collectedCount: 0,
+        activeModalIndex: -1,
+        musicPlaying: false,
+        petalMode: false,
+        heartSwarmMode: false
+      };
+
+      /* --------------------------------------------------------------------------
+         2. WEB AUDIO API ROMANTIC SYNTHESIZER (Zero External MP3 Dependencies)
+         -------------------------------------------------------------------------- */
+      class RomanticAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.isPlaying = false;
+          this.loopTimer = null;
+          this.masterGain = null;
+          this.noteIndex = 0;
+
+          // Lush romantic Fmaj7 -> Dm9 -> Bbmaj7 -> Csus4/C arpeggio frequencies (Hz)
+          this.arpeggio = [
+            174.61, 220.00, 261.63, 329.63, 392.00, 329.63, // Fmaj7
+            146.83, 220.00, 261.63, 329.63, 349.23, 329.63, // Dm9
+            116.54, 174.61, 220.00, 261.63, 349.23, 261.63, // Bbmaj7
+            130.81, 196.00, 261.63, 293.66, 329.63, 261.63  // Cadd9
+          ];
+        }
+
+        initContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+            this.masterGain.connect(this.ctx.destination);
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        startMusic() {
+          try {
+            this.initContext();
+            if (!this.ctx || this.isPlaying) return;
+            this.isPlaying = true;
+            this.scheduleNextNote();
+          } catch (e) {
+            // Gracefully ignore if browser blocks audio
+          }
+        }
+
+        stopMusic() {
+          this.isPlaying = false;
+          if (this.loopTimer) {
+            clearTimeout(this.loopTimer);
+            this.loopTimer = null;
+          }
+        }
+
+        toggleMusic() {
+          if (this.isPlaying) {
+            this.stopMusic();
+            return false;
+          } else {
+            this.startMusic();
+            return true;
+          }
+        }
+
+        scheduleNextNote() {
+          if (!this.isPlaying || !this.ctx) return;
+
+          const freq = this.arpeggio[this.noteIndex % this.arpeggio.length];
+          this.noteIndex++;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const subOsc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const noteGain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          subOsc.type = 'triangle';
+          subOsc.frequency.setValueAtTime(freq * 2, now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(950, now);
+
+          noteGain.gain.setValueAtTime(0.0001, now);
+          noteGain.gain.exponentialRampToValueAtTime(0.16, now + 0.14);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+
+          const subGain = this.ctx.createGain();
+          subGain.gain.setValueAtTime(0.035, now);
+
+          osc.connect(filter);
+          subOsc.connect(subGain);
+          subGain.connect(filter);
+          filter.connect(noteGain);
+          noteGain.connect(this.masterGain);
+
+          osc.start(now);
+          subOsc.start(now);
+          osc.stop(now + 2.5);
+          subOsc.stop(now + 2.5);
+
+          this.loopTimer = setTimeout(() => this.scheduleNextNote(), 560);
+        }
+
+        playCollectChime(stepIndex) {
+          try {
+            this.initContext();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            // Ascending pentatonic sparkle notes
+            const baseNotes = [523.25, 587.33, 659.25, 783.99, 1046.50];
+            const root = baseNotes[stepIndex % baseNotes.length];
+            const chord = [root, root * 1.25, root * 1.5];
+
+            chord.forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+
+              gain.gain.setValueAtTime(0.0001, now + idx * 0.07);
+              gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.07 + 0.04);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 1.1);
+
+              osc.connect(gain);
+              gain.connect(this.masterGain || this.ctx.destination);
+              osc.start(now + idx * 0.07);
+              osc.stop(now + idx * 0.07 + 1.15);
+            });
+          } catch (e) {}
+        }
+
+        playGrandFinaleChord() {
+          try {
+            this.initContext();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const freqs = [261.63, 329.63, 392.00, 493.88, 587.33, 783.99];
+            freqs.forEach((f, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(f, now + i * 0.09);
+              gain.gain.setValueAtTime(0.0001, now + i * 0.09);
+              gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.09 + 0.12);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 2.6);
+              osc.connect(gain);
+              gain.connect(this.masterGain || this.ctx.destination);
+              osc.start(now + i * 0.09);
+              osc.stop(now + i * 0.09 + 2.7);
+            });
+          } catch (e) {}
+        }
+      }
+
+      const audioEngine = new RomanticAudioEngine();
+
+      /* --------------------------------------------------------------------------
+         3. AMBIENT PARTICLE, FLOATING HEART & ROSE PETAL ENGINE
+         -------------------------------------------------------------------------- */
+      const ambientCanvas = document.getElementById('ambientCanvas');
+      const ambientCtx = ambientCanvas.getContext('2d');
+      let ambientWidth = 0;
+      let ambientHeight = 0;
+      const ambientParticles = [];
+      const rosePetals = [];
+
+      function resizeAmbientCanvas() {
+        const rect = ambientCanvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        ambientWidth = rect.width;
+        ambientHeight = rect.height;
+        ambientCanvas.width = ambientWidth * dpr;
+        ambientCanvas.height = ambientHeight * dpr;
+        ambientCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initAmbientParticles() {
+        ambientParticles.length = 0;
+        for (let i = 0; i < 42; i++) {
+          ambientParticles.push({
+            x: Math.random() * 460,
+            y: Math.random() * 860,
+            size: 1.5 + Math.random() * 3.5,
+            speedY: 0.18 + Math.random() * 0.45,
+            swayAmp: 0.4 + Math.random() * 1.1,
+            swaySpeed: 0.008 + Math.random() * 0.015,
+            phase: Math.random() * Math.PI * 2,
+            isHeart: i % 4 === 0,
+            alpha: 0.25 + Math.random() * 0.55
+          });
+        }
+      }
+
+      function spawnSwarmHearts(count) {
+        for (let i = 0; i < count; i++) {
+          ambientParticles.push({
+            x: Math.random() * ambientWidth,
+            y: ambientHeight + Math.random() * 240,
+            size: 5 + Math.random() * 9,
+            speedY: 1.2 + Math.random() * 2.1,
+            swayAmp: 1.2 + Math.random() * 2.2,
+            swaySpeed: 0.02 + Math.random() * 0.02,
+            phase: Math.random() * Math.PI * 2,
+            isHeart: true,
+            alpha: 0.5 + Math.random() * 0.5,
+            temporary: true
+          });
+        }
+      }
+
+      function initRosePetals() {
+        rosePetals.length = 0;
+        for (let i = 0; i < 28; i++) {
+          rosePetals.push({
+            x: Math.random() * 460,
+            y: Math.random() * -800,
+            size: 7 + Math.random() * 7,
+            speedY: 0.8 + Math.random() * 1.2,
+            speedX: -0.3 + Math.random() * 0.6,
+            rotation: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.04,
+            hue: Math.random() > 0.4 ? '#FF7AA2' : '#D92B6B'
+          });
+        }
+      }
+
+      function drawMiniHeart(ctx, x, y, size, color, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        const s = size * 0.5;
+        ctx.moveTo(0, s * 0.6);
+        ctx.bezierCurveTo(-s * 1.2, -s * 0.4, -s * 0.6, -s * 1.3, 0, -s * 0.5);
+        ctx.bezierCurveTo(s * 0.6, -s * 1.3, s * 1.2, -s * 0.4, 0, s * 0.6);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function renderAmbientLoop() {
+        ambientCtx.clearRect(0, 0, ambientWidth, ambientHeight);
+
+        // Render floating glowing dust and hearts
+        for (let i = ambientParticles.length - 1; i >= 0; i--) {
+          const p = ambientParticles[i];
+          p.y -= p.speedY;
+          p.phase += p.swaySpeed;
+          const drawX = p.x + Math.sin(p.phase) * p.swayAmp * 12;
+
+          if (p.y < -30) {
+            if (p.temporary) {
+              ambientParticles.splice(i, 1);
+              continue;
+            }
+            p.y = ambientHeight + 20;
+            p.x = Math.random() * ambientWidth;
+          }
+
+          if (p.isHeart) {
+            drawMiniHeart(ambientCtx, drawX, p.y, p.size * 2.2, '#FF8FB3', p.alpha);
+          } else {
+            ambientCtx.save();
+            ambientCtx.globalAlpha = p.alpha;
+            ambientCtx.fillStyle = '#F7D6CE';
+            ambientCtx.shadowColor = '#FF85AE';
+            ambientCtx.shadowBlur = 8;
+            ambientCtx.beginPath();
+            ambientCtx.arc(drawX, p.y, p.size * 0.55, 0, Math.PI * 2);
+            ambientCtx.fill();
+            ambientCtx.restore();
+          }
+        }
+
+        // Render falling rose petals on Final Screen
+        if (AppState.petalMode) {
+          for (let i = 0; i < rosePetals.length; i++) {
+            const petal = rosePetals[i];
+            petal.y += petal.speedY;
+            petal.x += petal.speedX + Math.sin(petal.y * 0.015) * 0.45;
+            petal.rotation += petal.rotSpeed;
+
+            if (petal.y > ambientHeight + 25) {
+              petal.y = -25;
+              petal.x = Math.random() * ambientWidth;
+            }
+
+            ambientCtx.save();
+            ambientCtx.translate(petal.x, petal.y);
+            ambientCtx.rotate(petal.rotation);
+            ambientCtx.globalAlpha = 0.78;
+            ambientCtx.fillStyle = petal.hue;
+            ambientCtx.shadowColor = 'rgba(255, 107, 157, 0.4)';
+            ambientCtx.shadowBlur = 6;
+            ambientCtx.beginPath();
+            ambientCtx.moveTo(0, -petal.size);
+            ambientCtx.bezierCurveTo(petal.size, -petal.size * 0.4, petal.size * 0.8, petal.size, 0, petal.size);
+            ambientCtx.bezierCurveTo(-petal.size * 0.8, petal.size, -petal.size, -petal.size * 0.4, 0, -petal.size);
+            ambientCtx.fill();
+            ambientCtx.restore();
+          }
+        }
+
+        requestAnimationFrame(renderAmbientLoop);
+      }
+
+      /* --------------------------------------------------------------------------
+         4. SCREEN 2: INTERACTIVE TOUCH EXPLORATION MINI-GAME ENGINE
+         -------------------------------------------------------------------------- */
+      const gameCanvas = document.getElementById('gameCanvas');
+      const gameCtx = gameCanvas.getContext('2d');
+      let gameWidth = 0;
+      let gameHeight = 0;
+
+      // World is larger than viewport so player explores an enchanted starlit garden
+      const WORLD_SCALE = 1.65;
+      let worldWidth = 680;
+      let worldHeight = 1280;
+
+      const playerOrb = {
+        x: 340,
+        y: 640,
+        targetX: 340,
+        targetY: 640,
+        trail: []
+      };
+
+      const camera = { x: 0, y: 0 };
+      let isPointerDown = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let pointerDownX = 0;
+      let pointerDownY = 0;
+
+      let collectibleHearts = [];
+      let burstSparkles = [];
+      let gardenStars = [];
+      let gameTime = 0;
+
+      function setupGameWorld() {
+        const rect = gameCanvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        gameWidth = rect.width;
+        gameHeight = rect.height;
+        gameCanvas.width = gameWidth * dpr;
+        gameCanvas.height = gameHeight * dpr;
+        gameCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        worldWidth = Math.max(gameWidth * WORLD_SCALE, 580);
+        worldHeight = Math.max(gameHeight * WORLD_SCALE, 1050);
+
+        playerOrb.x = worldWidth * 0.5;
+        playerOrb.y = worldHeight * 0.5;
+        playerOrb.targetX = playerOrb.x;
+        playerOrb.targetY = playerOrb.y;
+        playerOrb.trail = [];
+
+        // Scatter 5 radiant hidden hearts in distinct scenic zones of the magical garden
+        const normalizedSpots = [
+          { nx: 0.24, ny: 0.26 },
+          { nx: 0.78, ny: 0.22 },
+          { nx: 0.20, ny: 0.74 },
+          { nx: 0.80, ny: 0.72 },
+          { nx: 0.50, ny: 0.16 }
+        ];
+
+        collectibleHearts = normalizedSpots.map((spot, idx) => ({
+          id: idx,
+          x: worldWidth * spot.nx,
+          y: worldHeight * spot.ny,
+          collected: false,
+          pulseOffset: idx * 1.3,
+          message: ROMANTIC_MESSAGES[idx]
+        }));
+
+        // Background glowing fireflies / garden blossoms in world coordinates
+        gardenStars = [];
+        for (let i = 0; i < 65; i++) {
+          gardenStars.push({
+            x: Math.random() * worldWidth,
+            y: Math.random() * worldHeight,
+            r: 1 + Math.random() * 2.5,
+            phase: Math.random() * Math.PI * 2,
+            isRose: i % 5 === 0
+          });
+        }
+
+        burstSparkles = [];
+        updateCameraImmediate();
+      }
+
+      function updateCameraImmediate() {
+        camera.x = Math.max(0, Math.min(worldWidth - gameWidth, playerOrb.x - gameWidth * 0.5));
+        camera.y = Math.max(0, Math.min(worldHeight - gameHeight, playerOrb.y - gameHeight * 0.5));
+      }
+
+      function spawnCollectBurst(wx, wy) {
+        for (let i = 0; i < 34; i++) {
+          const angle = (Math.PI * 2 * i) / 34 + Math.random() * 0.25;
+          const speed = 1.6 + Math.random() * 4.2;
+          burstSparkles.push({
+            x: wx,
+            y: wy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.018 + Math.random() * 0.015,
+            size: 3 + Math.random() * 5,
+            isHeart: i % 3 === 0
+          });
+        }
+      }
+
+      function triggerHeartDiscovery(heart) {
+        if (heart.collected || AppState.activeModalIndex !== -1) return;
+
+        heart.collected = true;
+        AppState.collectedCount++;
+        AppState.activeModalIndex = heart.id;
+
+        // Visual & audio celebration
+        spawnCollectBurst(heart.x, heart.y);
+        audioEngine.playCollectChime(AppState.collectedCount - 1);
+
+        // Update HUD counter
+        document.getElementById('progressText').textContent = `${AppState.collectedCount}/5 Hearts Collected`;
+        document.getElementById('gameHintBanner').style.opacity = '0';
+
+        // Populate and open message card
+        document.getElementById('modalStepLabel').textContent = `Heart ${AppState.collectedCount} of 5`;
+        document.getElementById('modalQuoteText').textContent = heart.message;
+        document.getElementById('continueExploreLabel').textContent =
+          AppState.collectedCount === 5 ? 'Open Your Surprise ❤️' : 'Continue Exploring ✨';
+
+        setTimeout(() => {
+          document.getElementById('messageModal').classList.add('open');
+        }, 260);
+      }
+
+      function handleGamePointerDown(clientX, clientY) {
+        if (AppState.currentScreen !== 'game' || AppState.activeModalIndex !== -1) return;
+        const rect = gameCanvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+
+        isPointerDown = true;
+        lastPointerX = sx;
+        lastPointerY = sy;
+        pointerDownX = sx;
+        pointerDownY = sy;
+
+        const wx = sx + camera.x;
+        const wy = sy + camera.y;
+
+        // Check if user tapped directly on or near an uncollected heart
+        for (const h of collectibleHearts) {
+          if (!h.collected && Math.hypot(wx - h.x, wy - h.y) < 56) {
+            playerOrb.targetX = h.x;
+            playerOrb.targetY = h.y;
+            triggerHeartDiscovery(h);
+            return;
+          }
+        }
+
+        // Otherwise smoothly glide the light spirit toward tapped spot
+        playerOrb.targetX = Math.max(40, Math.min(worldWidth - 40, wx));
+        playerOrb.targetY = Math.max(80, Math.min(worldHeight - 60, wy));
+      }
+
+      function handleGamePointerMove(clientX, clientY) {
+        if (!isPointerDown || AppState.currentScreen !== 'game' || AppState.activeModalIndex !== -1) return;
+        const rect = gameCanvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+
+        const wx = sx + camera.x;
+        const wy = sy + camera.y;
+
+        playerOrb.targetX = Math.max(40, Math.min(worldWidth - 40, wx));
+        playerOrb.targetY = Math.max(80, Math.min(worldHeight - 60, wy));
+
+        lastPointerX = sx;
+        lastPointerY = sy;
+      }
+
+      function handleGamePointerUp() {
+        isPointerDown = false;
+      }
+
+      // Bind unified mouse and touch controls on Game Canvas
+      gameCanvas.addEventListener('mousedown', (e) => handleGamePointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => handleGamePointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', handleGamePointerUp);
+
+      gameCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          handleGamePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      gameCanvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          handleGamePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      gameCanvas.addEventListener('touchend', handleGamePointerUp, { passive: true });
+
+      function renderGameLoop() {
+        if (AppState.currentScreen === 'game') {
+          gameTime += 0.03;
+
+          // Smoothly move player light spirit toward target
+          playerOrb.x += (playerOrb.targetX - playerOrb.x) * 0.11;
+          playerOrb.y += (playerOrb.targetY - playerOrb.y) * 0.11;
+
+          // Record luminous ribbon trail
+          playerOrb.trail.push({ x: playerOrb.x, y: playerOrb.y, life: 1 });
+          if (playerOrb.trail.length > 22) playerOrb.trail.shift();
+
+          // Smooth camera follow
+          const desiredCamX = Math.max(0, Math.min(worldWidth - gameWidth, playerOrb.x - gameWidth * 0.5));
+          const desiredCamY = Math.max(0, Math.min(worldHeight - gameHeight, playerOrb.y - gameHeight * 0.5));
+          camera.x += (desiredCamX - camera.x) * 0.08;
+          camera.y += (desiredCamY - camera.y) * 0.08;
+
+          // Check proximity collision with hidden hearts
+          if (AppState.activeModalIndex === -1) {
+            for (const h of collectibleHearts) {
+              if (!h.collected && Math.hypot(playerOrb.x - h.x, playerOrb.y - h.y) < 46) {
+                triggerHeartDiscovery(h);
+                break;
+              }
+            }
+          }
+
+          // Clear frame
+          gameCtx.clearRect(0, 0, gameWidth, gameHeight);
+
+          gameCtx.save();
+          gameCtx.translate(-camera.x, -camera.y);
+
+          // Draw subtle enchanted garden constellation paths connecting hearts
+          gameCtx.save();
+          gameCtx.strokeStyle = 'rgba(247, 214, 206, 0.11)';
+          gameCtx.lineWidth = 1.5;
+          gameCtx.setLineDash([6, 8]);
+          gameCtx.beginPath();
+          collectibleHearts.forEach((h, idx) => {
+            if (idx === 0) gameCtx.moveTo(h.x, h.y);
+            else gameCtx.lineTo(h.x, h.y);
+          });
+          gameCtx.stroke();
+          gameCtx.restore();
+
+          // Draw enchanted garden fireflies & rose-gold nodes
+          for (const s of gardenStars) {
+            const twinkle = 0.35 + 0.65 * Math.sin(gameTime * 1.4 + s.phase);
+            gameCtx.save();
+            gameCtx.globalAlpha = twinkle * 0.65;
+            gameCtx.fillStyle = s.isRose ? '#FF8FB3' : '#F7D6CE';
+            gameCtx.beginPath();
+            gameCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            gameCtx.fill();
+            gameCtx.restore();
+          }
+
+          // Draw illuminating lantern glow around player's light orb
+          const lanternGrad = gameCtx.createRadialGradient(
+            playerOrb.x, playerOrb.y, 8,
+            playerOrb.x, playerOrb.y, 175
+          );
+          lanternGrad.addColorStop(0, 'rgba(255, 182, 193, 0.24)');
+          lanternGrad.addColorStop(0.5, 'rgba(219, 68, 118, 0.09)');
+          lanternGrad.addColorStop(1, 'rgba(26, 5, 13, 0)');
+          gameCtx.fillStyle = lanternGrad;
+          gameCtx.beginPath();
+          gameCtx.arc(playerOrb.x, playerOrb.y, 175, 0, Math.PI * 2);
+          gameCtx.fill();
+
+          // Draw collectible glowing hearts
+          for (const h of collectibleHearts) {
+            if (h.collected) continue;
+            const bobY = Math.sin(gameTime * 1.8 + h.pulseOffset) * 6;
+            const pulseScale = 1 + Math.sin(gameTime * 2.5 + h.pulseOffset) * 0.1;
+
+            // Outer aura ring
+            const aura = gameCtx.createRadialGradient(h.x, h.y + bobY, 4, h.x, h.y + bobY, 44);
+            aura.addColorStop(0, 'rgba(255, 107, 157, 0.55)');
+            aura.addColorStop(0.6, 'rgba(232, 180, 168, 0.18)');
+            aura.addColorStop(1, 'rgba(255, 107, 157, 0)');
+            gameCtx.fillStyle = aura;
+            gameCtx.beginPath();
+            gameCtx.arc(h.x, h.y + bobY, 44, 0, Math.PI * 2);
+            gameCtx.fill();
+
+            // Heart shape
+            gameCtx.save();
+            gameCtx.translate(h.x, h.y + bobY);
+            gameCtx.scale(pulseScale, pulseScale);
+            gameCtx.shadowColor = '#FF6B9D';
+            gameCtx.shadowBlur = 18;
+            drawMiniHeart(gameCtx, 0, 4, 28, '#FF75A3', 1);
+            drawMiniHeart(gameCtx, 0, 2, 16, '#FFE3EC', 0.85);
+            gameCtx.restore();
+          }
+
+          // Draw player orb trail
+          for (let i = 0; i < playerOrb.trail.length; i++) {
+            const pt = playerOrb.trail[i];
+            const ratio = i / playerOrb.trail.length;
+            gameCtx.save();
+            gameCtx.globalAlpha = ratio * 0.45;
+            gameCtx.fillStyle = '#FFD1DC';
+            gameCtx.beginPath();
+            gameCtx.arc(pt.x, pt.y, ratio * 7, 0, Math.PI * 2);
+            gameCtx.fill();
+            gameCtx.restore();
+          }
+
+          // Draw player light spirit core
+          gameCtx.save();
+          gameCtx.shadowColor = '#FFB6C1';
+          gameCtx.shadowBlur = 20;
+          gameCtx.fillStyle = '#FFFFFF';
+          gameCtx.beginPath();
+          gameCtx.arc(playerOrb.x, playerOrb.y, 7.5, 0, Math.PI * 2);
+          gameCtx.fill();
+          gameCtx.restore();
+
+          // Draw burst sparkles
+          for (let i = burstSparkles.length - 1; i >= 0; i--) {
+            const sp = burstSparkles[i];
+            sp.x += sp.vx;
+            sp.y += sp.vy;
+            sp.vx *= 0.96;
+            sp.vy *= 0.96;
+            sp.life -= sp.decay;
+            if (sp.life <= 0) {
+              burstSparkles.splice(i, 1);
+              continue;
+            }
+            if (sp.isHeart) {
+              drawMiniHeart(gameCtx, sp.x, sp.y, sp.size * 2.2, '#FFB6C1', sp.life);
+            } else {
+              gameCtx.save();
+              gameCtx.globalAlpha = sp.life;
+              gameCtx.fillStyle = '#FFF5F7';
+              gameCtx.beginPath();
+              gameCtx.arc(sp.x, sp.y, sp.size * 0.5, 0, Math.PI * 2);
+              gameCtx.fill();
+              gameCtx.restore();
+            }
+          }
+
+          gameCtx.restore();
+
+          // Draw subtle directional compass indicator pointing to nearest uncollected heart
+          drawNearestHeartCompass();
+        }
+
+        requestAnimationFrame(renderGameLoop);
+      }
+
+      function drawNearestHeartCompass() {
+        let nearest = null;
+        let minDist = Infinity;
+        for (const h of collectibleHearts) {
+          if (!h.collected) {
+            const d = Math.hypot(h.x - playerOrb.x, h.y - playerOrb.y);
+            if (d < minDist) {
+              minDist = d;
+              nearest = h;
+            }
+          }
+        }
+        if (!nearest || minDist < 120) return;
+
+        const angle = Math.atan2(nearest.y - playerOrb.y, nearest.x - playerOrb.x);
+        const orbScreenX = playerOrb.x - camera.x;
+        const orbScreenY = playerOrb.y - camera.y;
+        const indicatorDist = 36;
+        const ix = orbScreenX + Math.cos(angle) * indicatorDist;
+        const iy = orbScreenY + Math.sin(angle) * indicatorDist;
+
+        gameCtx.save();
+        gameCtx.translate(ix, iy);
+        gameCtx.rotate(angle);
+        gameCtx.globalAlpha = 0.85;
+        gameCtx.fillStyle = '#F7D6CE';
+        gameCtx.shadowColor = '#FF6B9D';
+        gameCtx.shadowBlur = 10;
+        gameCtx.beginPath();
+        gameCtx.moveTo(8, 0);
+        gameCtx.lineTo(-5, -5);
+        gameCtx.lineTo(-2, 0);
+        gameCtx.lineTo(-5, 5);
+        gameCtx.closePath();
+        gameCtx.fill();
+        gameCtx.restore();
+      }
+
+      /* --------------------------------------------------------------------------
+         5. SCREEN TRANSITIONS & INTERACTIVE FLOW
+         -------------------------------------------------------------------------- */
+      function switchScreen(screenName) {
+        AppState.currentScreen = screenName;
+        const screens = {
+          welcome: document.getElementById('welcomeScreen'),
+          game: document.getElementById('gameScreen'),
+          surprise: document.getElementById('surpriseScreen'),
+          final: document.getElementById('finalScreen')
+        };
+
+        Object.entries(screens).forEach(([key, el]) => {
+          if (key === screenName) {
+            el.classList.add('active');
+          } else {
+            el.classList.remove('active');
+          }
+        });
+
+        // Show heart counter HUD only during exploration game
+        const progressPill = document.getElementById('progressPill');
+        if (screenName === 'game') {
+          progressPill.classList.remove('hidden-pill');
+        } else {
+          progressPill.classList.add('hidden-pill');
+        }
+      }
+
+      function updateMusicButtonUI(playing) {
+        AppState.musicPlaying = playing;
+        const btn = document.getElementById('musicToggleBtn');
+        const label = document.getElementById('musicBtnLabel');
+        if (playing) {
+          btn.classList.add('playing');
+          label.textContent = 'Music On';
+        } else {
+          btn.classList.remove('playing');
+          label.textContent = 'Music Off';
+        }
+      }
+
+      // Music Toggle Button
+      document.getElementById('musicToggleBtn').addEventListener('click', () => {
+        const nowPlaying = audioEngine.toggleMusic();
+        updateMusicButtonUI(nowPlaying);
+      });
+
+      // Screen 1 -> Screen 2 ("Let's Begin ❤️")
+      document.getElementById('startBtn').addEventListener('click', () => {
+        // Start romantic music upon first user interaction
+        if (!AppState.musicPlaying) {
+          audioEngine.startMusic();
+          updateMusicButtonUI(true);
+        }
+        setupGameWorld();
+        switchScreen('game');
+      });
+
+      // Screen 2 Modal "Continue Exploring ✨"
+      document.getElementById('continueExploreBtn').addEventListener('click', () => {
+        document.getElementById('messageModal').classList.remove('open');
+        AppState.activeModalIndex = -1;
+
+        if (AppState.collectedCount >= 5) {
+          triggerSpecialSurprise();
+        }
+      });
+
+      // Screen 2 -> Screen 3 (Cinematic Heart Swarm + Heart Opening Letter)
+      function triggerSpecialSurprise() {
+        switchScreen('surprise');
+        audioEngine.playGrandFinaleChord();
+        spawnSwarmHearts(95);
+
+        const seal = document.getElementById('openingHeartSeal');
+        const letter = document.getElementById('letterCardReveal');
+        seal.classList.remove('opened');
+        letter.classList.remove('visible');
+
+        // Animate the heart seal opening smoothly after a cinematic beat
+        setTimeout(() => {
+          seal.classList.add('opened');
+          letter.classList.add('visible');
+        }, 1150);
+      }
+
+      // Allow tapping the heart seal directly to open immediately as well
+      document.getElementById('openingHeartSeal').addEventListener('click', () => {
+        document.getElementById('openingHeartSeal').classList.add('opened');
+        document.getElementById('letterCardReveal').classList.add('visible');
+      });
+
+      // Screen 3 -> Screen 4 ("Continue ❤️")
+      document.getElementById('toFinalScreenBtn').addEventListener('click', () => {
+        AppState.petalMode = true;
+        initRosePetals();
+        spawnSwarmHearts(45);
+        audioEngine.playGrandFinaleChord();
+        switchScreen('final');
+      });
+
+      // Screen 4 -> Screen 1 ("Play Again")
+      document.getElementById('playAgainBtn').addEventListener('click', () => {
+        AppState.collectedCount = 0;
+        AppState.activeModalIndex = -1;
+        AppState.petalMode = false;
+        document.getElementById('progressText').textContent = '0/5 Hearts Collected';
+        document.getElementById('gameHintBanner').style.opacity = '1';
+        document.getElementById('messageModal').classList.remove('open');
+        document.getElementById('openingHeartSeal').classList.remove('opened');
+        document.getElementById('letterCardReveal').classList.remove('visible');
+        switchScreen('welcome');
+      });
+
+      /* --------------------------------------------------------------------------
+         6. INITIALIZATION & RESPONSIVE RESIZE HANDLER
+         -------------------------------------------------------------------------- */
+      function onResize() {
+        resizeAmbientCanvas();
+        if (AppState.currentScreen === 'game') {
+          const rect = gameCanvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          gameWidth = rect.width;
+          gameHeight = rect.height;
+          gameCanvas.width = gameWidth * dpr;
+          gameCanvas.height = gameHeight * dpr;
+          gameCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      window.addEventListener('resize', onResize);
+
+      window.onload = function () {
+        resizeAmbientCanvas();
+        initAmbientParticles();
+        renderAmbientLoop();
+        renderGameLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
